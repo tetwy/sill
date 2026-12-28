@@ -1,0 +1,17 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the app version
+        run: test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+      - run: scripts/test.sh
+      - run: scripts/build.sh
+      # Stays a draft until someone checks it and publishes it.
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS --draft --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
