@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- The Dictation key (F5) can mute and unmute the microphone. Off by default.
+
 ## 1.1.0
 
 - Settings window and menu bar icon. Every feature has its own switch.

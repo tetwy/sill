@@ -17,6 +17,7 @@ final class Settings: ObservableObject {
     @Published var finderCut: Bool { didSet { store.set(finderCut, forKey: "finderCut") } }
     @Published var optionE: Bool { didSet { store.set(optionE, forKey: "optionE") } }
     @Published var optionD: Bool { didSet { store.set(optionD, forKey: "optionD") } }
+    @Published var muteKey: Bool { didSet { store.set(muteKey, forKey: "muteKey") } }
     @Published var menuBarIcon: Bool { didSet { store.set(menuBarIcon, forKey: "menuBarIcon") } }
     @Published var excluded: [String] { didSet { store.set(excluded, forKey: "excluded") } }
 
@@ -29,15 +30,16 @@ final class Settings: ObservableObject {
             store.set(true, forKey: "optionE")
             store.set(true, forKey: "optionD")
         }
-        // Option-E and Option-D type characters on many keyboard layouts, so new users opt in.
+        // Option-E and Option-D type characters on many keyboard layouts, and the mute key replaces Dictation, so new users opt in.
         store.register(defaults: ["quitOnClose": true, "restoreOnSwitch": true, "dockMinimize": true, "finderCut": true,
-                                  "optionE": false, "optionD": false, "menuBarIcon": true, "excluded": [String]()])
+                                  "optionE": false, "optionD": false, "muteKey": false, "menuBarIcon": true, "excluded": [String]()])
         quitOnClose = store.bool(forKey: "quitOnClose")
         restoreOnSwitch = store.bool(forKey: "restoreOnSwitch")
         dockMinimize = store.bool(forKey: "dockMinimize")
         finderCut = store.bool(forKey: "finderCut")
         optionE = store.bool(forKey: "optionE")
         optionD = store.bool(forKey: "optionD")
+        muteKey = store.bool(forKey: "muteKey")
         menuBarIcon = store.bool(forKey: "menuBarIcon")
         excluded = store.stringArray(forKey: "excluded") ?? []
     }

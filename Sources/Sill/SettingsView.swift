@@ -33,6 +33,9 @@ struct SettingsView: View {
                 row(L("Cut and paste files in Finder", "Finder'da dosya kes ve yapıştır"), "⌘X, ⌘V", $settings.finderCut)
                 row(L("Open a Finder window", "Finder penceresi aç"), "⌥E", $settings.optionE)
                 row(L("Show the desktop", "Masaüstünü göster"), "⌥D", $settings.optionD)
+                row(L("Mute the microphone", "Mikrofonu sustur"),
+                    L("Dictation key (F5). Replaces Dictation. Shows a menu bar icon while muted.",
+                      "Dikte tuşu (F5). Diktenin yerine geçer. Susturulmuşken menü çubuğunda simge görünür."), $settings.muteKey)
             }
             Section(L("Never quit these apps", "Bu uygulamalar kapanmasın")) {
                 ForEach(settings.excluded, id: \.self) { id in

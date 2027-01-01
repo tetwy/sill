@@ -16,8 +16,9 @@ I moved from Windows to a Mac and kept tripping over the same few things, so I w
 | **Cut files in Finder** | ⌘X then ⌘V moves files. |
 | **⌥E** | Opens a Finder window. Off by default. |
 | **⌥D** | Shows the desktop. Off by default. |
+| **F5 mutes the microphone** | The Dictation key mutes every microphone, and a crossed-out icon shows in the menu bar until you press it again. Off by default. |
 
-You can turn each one off, and list apps that should never quit. ⌥E and ⌥D start off because they type characters such as ´ and ∂ on many keyboard layouts.
+You can turn each one off, and list apps that should never quit. ⌥E and ⌥D start off because they type characters such as ´ and ∂ on many keyboard layouts. The mute key starts off because it replaces Dictation.
 
 ## Install
 
@@ -31,7 +32,7 @@ After an update, if Sill stops responding, remove it from the Accessibility list
 
 ## Privacy
 
-Sill makes no network connections and keeps no logs or history. It needs Accessibility access to see which button you clicked and to notice its shortcuts. Every other key passes straight through and is never stored. Only your settings are saved on your Mac.
+Sill makes no network connections and keeps no logs or history. It needs Accessibility access to see which button you clicked and to notice its shortcuts. Every other key passes straight through and is never stored. Only your settings are saved on your Mac. Muting uses the microphone's own mute switch, so Sill never listens to it.
 
 ## Known limits
 

@@ -70,3 +70,11 @@ import Testing
     #expect(isClick(from: .zero, to: CGPoint(x: 5, y: 5)))
     #expect(!isClick(from: .zero, to: CGPoint(x: 16, y: 0)))
 }
+
+@Test func muteKeyKeepsOtherRemaps() {
+    let capsLock: [String: Int64] = [KeyRemap.source: 0x7_0000_0039, KeyRemap.target: 0x7_0000_0029]
+    let on = KeyRemap.updated([capsLock], on: true)
+    #expect(on == [capsLock, [KeyRemap.source: KeyRemap.dictation, KeyRemap.target: KeyRemap.f18]])
+    #expect(KeyRemap.updated(on, on: true) == on)
+    #expect(KeyRemap.updated(on, on: false) == [capsLock])
+}

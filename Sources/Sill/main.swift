@@ -12,7 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var keys = KeyWatcher(restorer: restorer)
     private var statusItem: NSStatusItem?
     private var window: NSWindow?
-    private var iconSetting: AnyCancellable?
+    private let microphone = Microphone()
+    private var subscriptions = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let center = NSWorkspace.shared.notificationCenter
@@ -25,21 +26,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         mouse.start()
         keys.start()
-        iconSetting = Settings.shared.$menuBarIcon.sink { [weak self] in self?.showIcon($0) }
+        Settings.shared.$muteKey.sink { [weak self] in self?.microphone.setEnabled($0) }.store(in: &subscriptions)
+        Settings.shared.$menuBarIcon.combineLatest(microphone.$muted, microphone.$muteWorks)
+            .sink { [weak self] in self?.showIcon($0, muted: $1, muteWorks: $2) }.store(in: &subscriptions)
         if !AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) { showSettings() }
     }
 
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { showSettings(); return false }
 
-    private func showIcon(_ on: Bool) {
-        guard on else { statusItem = nil; return }
-        guard statusItem == nil else { return }
+    func applicationWillTerminate(_ n: Notification) {
+        microphone.setEnabled(false)
+    }
+
+    /// A muted microphone always shows, even when the user hides Sill's icon.
+    private func showIcon(_ on: Bool, muted: Bool, muteWorks: Bool) {
+        guard on || muted else { statusItem = nil; return }
+        let item = statusItem ?? makeStatusItem()
+        item.button?.image = !muted ? NSImage(systemSymbolName: "macwindow", accessibilityDescription: "Sill")
+            : muteWorks ? NSImage(systemSymbolName: "mic.slash.fill", accessibilityDescription: L("Microphone muted", "Mikrofon kapalı"))
+            : NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: L("This microphone can't be muted", "Bu mikrofon susturulamıyor"))
+    }
+
+    private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: "Sill")
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
         statusItem = item
+        return item
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -48,11 +62,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: L("Accessibility Access Needed…", "Erişilebilirlik İzni Gerekiyor…"), action: #selector(openAccess), keyEquivalent: "")
             menu.addItem(.separator())
         }
+        if microphone.enabled {
+            menu.addItem(withTitle: microphone.muted ? L("Unmute Microphone", "Mikrofonu Aç") : L("Mute Microphone", "Mikrofonu Sustur"),
+                         action: #selector(toggleMicrophone), keyEquivalent: "")
+            menu.addItem(.separator())
+        }
         menu.addItem(withTitle: L("Settings…", "Ayarlar…"), action: #selector(showSettings), keyEquivalent: ",")
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Quit Sill", "Sill'den Çık"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for i in menu.items where i.action != #selector(NSApplication.terminate(_:)) { i.target = self }
     }
+
+    @objc private func toggleMicrophone() { microphone.toggle() }
 
     @objc private func openAccess() { openAccessibilitySettings() }
 
@@ -73,7 +94,8 @@ func makeSettingsWindow(preview: Bool = false) -> NSWindow {
 }
 
 if CommandLine.arguments.contains("--status") {
-    print("accessibility:", AXIsProcessTrusted(), "| spaces:", visibleSpaces() != nil, "| show desktop:", canShowDesktop)
+    print("accessibility:", AXIsProcessTrusted(), "| spaces:", visibleSpaces() != nil, "| show desktop:", canShowDesktop,
+          "| login:", Settings.shared.launchAtLogin, "| mute key:", Settings.shared.muteKey)
     for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
         print(app.localizedName ?? "?", "open windows:", openWindowCount(app.processIdentifier))
     }
@@ -107,4 +129,9 @@ if let id = Bundle.main.bundleIdentifier,
 
 let delegate = AppDelegate()
 app.delegate = delegate
+// killall and logout scripts send SIGTERM, which would otherwise leave the microphone muted.
+signal(SIGTERM, SIG_IGN)
+let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+terminate.setEventHandler { app.terminate(nil) }
+terminate.resume()
 app.run()
