@@ -9,6 +9,15 @@ struct SettingsView: View {
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        TabView {
+            general.tabItem { Label(L("General", "Genel"), systemImage: "macwindow") }
+            BackupView().tabItem { Label(L("Backup", "Yedek"), systemImage: "externaldrive") }
+        }
+        .frame(width: 480, height: 680)
+        .onReceive(timer) { _ in trusted = AXIsProcessTrusted() }
+    }
+
+    private var general: some View {
         Form {
             if !trusted && !preview {
                 Section {
@@ -56,8 +65,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 640)
-        .onReceive(timer) { _ in trusted = AXIsProcessTrusted() }
     }
 
     private func row(_ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {

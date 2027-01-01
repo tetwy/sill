@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Daily encrypted backup of the folders you choose, to an external disk or your own cloud folder. Off until you set it up.
+- Settings are split into General and Backup tabs.
+
 ## 1.2.0
 
 - The Dictation key (F5) can mute and unmute the microphone. Off by default.

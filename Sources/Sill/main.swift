@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         mouse.start()
         keys.start()
+        Backup.shared.start()
         Settings.shared.$muteKey.sink { [weak self] in self?.microphone.setEnabled($0) }.store(in: &subscriptions)
         Settings.shared.$menuBarIcon.combineLatest(microphone.$muted, microphone.$muteWorks)
             .sink { [weak self] in self?.showIcon($0, muted: $1, muteWorks: $2) }.store(in: &subscriptions)
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ n: Notification) {
         microphone.setEnabled(false)
+        Backup.shared.stop()
     }
 
     /// A muted microphone always shows, even when the user hides Sill's icon.
@@ -67,6 +69,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                          action: #selector(toggleMicrophone), keyEquivalent: "")
             menu.addItem(.separator())
         }
+        let backup = Backup.shared
+        if backup.enabled || backup.activity != nil {
+            let title = backup.activity ?? (backup.problem != nil ? L("Backup Needs Attention…", "Yedekte Sorun Var…") : L("Back Up Now", "Şimdi Yedekle"))
+            let item = menu.addItem(withTitle: title, action: backup.activity != nil ? nil : backup.problem != nil ? #selector(showSettings) : #selector(backUpNow), keyEquivalent: "")
+            item.isEnabled = backup.activity == nil
+            menu.addItem(.separator())
+        }
         menu.addItem(withTitle: L("Settings…", "Ayarlar…"), action: #selector(showSettings), keyEquivalent: ",")
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Quit Sill", "Sill'den Çık"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -75,6 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleMicrophone() { microphone.toggle() }
 
+    @objc private func backUpNow() { Backup.shared.run() }
+
     @objc private func openAccess() { openAccessibilitySettings() }
 
     @objc func showSettings() {
@@ -82,6 +93,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+}
+
+/// Never visible, but without an Edit menu ⌘V and the like do nothing in text fields.
+func makeMainMenu() -> NSMenu {
+    let edit = NSMenu(title: L("Edit", "Düzen"))
+    edit.addItem(withTitle: L("Cut", "Kes"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    edit.addItem(withTitle: L("Copy", "Kopyala"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    edit.addItem(withTitle: L("Paste", "Yapıştır"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    edit.addItem(withTitle: L("Select All", "Tümünü Seç"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    let main = NSMenu()
+    main.addItem(NSMenuItem())
+    let item = NSMenuItem()
+    item.submenu = edit
+    main.addItem(item)
+    return main
 }
 
 func makeSettingsWindow(preview: Bool = false) -> NSWindow {
@@ -127,6 +153,7 @@ if let id = Bundle.main.bundleIdentifier,
     exit(0)
 }
 
+app.mainMenu = makeMainMenu()
 let delegate = AppDelegate()
 app.delegate = delegate
 // killall and logout scripts send SIGTERM, which would otherwise leave the microphone muted.

@@ -78,3 +78,41 @@ import Testing
     #expect(KeyRemap.updated(on, on: true) == on)
     #expect(KeyRemap.updated(on, on: false) == [capsLock])
 }
+
+@Test func backupRunsOncePerDayAndCatchesUp() {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "Europe/Istanbul")!
+    func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date { c.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour, minute: minute))! }
+    func due(_ success: Date?, _ attempt: Date?, _ now: Date) -> Bool {
+        BackupPlan.isDue(hour: 13, lastSuccess: success, lastAttempt: attempt, now: now, calendar: c)
+    }
+    #expect(due(nil, nil, at(5, 9)))
+    #expect(!due(at(5, 13, 2), at(5, 13), at(5, 20)))
+    #expect(!due(at(5, 13, 2), at(5, 13), at(6, 12, 59)))
+    #expect(due(at(5, 13, 2), at(5, 13), at(6, 13)))
+    // The Mac was asleep at 13:00 yesterday.
+    #expect(due(at(4, 13, 2), nil, at(6, 9)))
+    // A failed run waits an hour.
+    #expect(!due(at(4, 13, 2), at(5, 13), at(5, 13, 30)))
+    #expect(due(at(4, 13, 2), at(5, 13), at(5, 14)))
+}
+
+@Test func backupCannotContainItself() {
+    #expect(BackupPlan.contains("/a/b", "/a/b/c/repo"))
+    #expect(BackupPlan.contains("/a/b", "/a/b"))
+    #expect(!BackupPlan.contains("/a/b", "/a/bc/repo"))
+}
+
+@Test func backupArgumentsCannotBeMistakenForOptions() {
+    let a = BackupPlan.backupArguments(["-rf", "/x y"])
+    #expect(Array(a.suffix(3)) == ["--", "-rf", "/x y"])
+    #expect(BackupPlan.forgetArguments(prune: false).contains("sill"))
+    #expect(!BackupPlan.forgetArguments(prune: false).contains("--prune"))
+}
+
+@Test func resticFailuresAreExplained() {
+    #expect(BackupPlan.failure(code: 0, output: "") == nil)
+    #expect(BackupPlan.failure(code: 12, output: "") == .wrongPassword)
+    #expect(BackupPlan.failure(code: 3, output: "") == .someFilesUnreadable)
+    #expect(BackupPlan.failure(code: 1, output: "skipping\n{\"message_type\":\"exit_error\",\"code\":1,\"message\":\"Fatal: x\"}\n") == .other("Fatal: x"))
+}
